@@ -3,8 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f3f4ef">
   <title>PeerLink — private conversations</title>
   <link rel="stylesheet" href="/style.css">
+  <script type="module" src="https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js"></script>
 </head>
 <body>
   <main id="authScreen" class="auth-wrap">
@@ -14,8 +16,8 @@
       <h1>Talk directly.</h1>
       <p class="muted">Find people by username and start a private conversation.</p>
       <div class="tabs">
-        <button class="tab active" data-mode="login">Sign in</button>
-        <button class="tab" data-mode="register">Create account</button>
+        <button class="tab active" data-mode="login" type="button">Sign in</button>
+        <button class="tab" data-mode="register" type="button">Create account</button>
       </div>
       <form id="authForm">
         <label>Username<input id="authUsername" autocomplete="username" placeholder="e.g. adi_07" required minlength="3" maxlength="20"></label>
@@ -30,8 +32,15 @@
   <main id="appScreen" class="app-shell hidden">
     <aside class="sidebar">
       <div class="side-top">
-        <div class="brand-line"><span class="brand-mark small">P</span><strong>PeerLink</strong></div>
-        <div class="profile"><div class="avatar" id="myAvatar">?</div><div><strong id="myName">you</strong><small>Signed in</small></div><button id="logoutBtn" class="icon-button" title="Sign out">↗</button></div>
+        <div class="brand-line">
+          <span class="brand-mark small">P</span><strong>PeerLink</strong>
+          <button id="themeBtn" class="icon-button theme-button" type="button" title="Toggle theme" aria-label="Toggle theme">☾</button>
+        </div>
+        <button id="profileOpen" class="profile profile-button" type="button">
+          <div class="avatar" id="myAvatar">?</div>
+          <div class="profile-copy"><strong id="myName">you</strong><small id="myUsername">@username · My profile</small></div>
+          <span class="profile-chevron">›</span>
+        </button>
       </div>
       <div class="side-content">
         <div class="section-heading"><span>Find people</span><span class="hint">USERNAME</span></div>
@@ -42,7 +51,6 @@
         <div class="section-heading chats-heading">Your conversations</div>
         <div id="chatList" class="people-list"></div>
       </div>
-      <div class="sidebar-foot">A small project about real-time systems.</div>
     </aside>
 
     <section class="conversation">
@@ -59,12 +67,27 @@
         <div id="messages" class="messages"></div>
         <div id="typingLine" class="typing-line"></div>
         <form id="messageForm" class="composer">
+          <button type="button" id="emojiBtn" class="tool-button" title="Choose emoji" aria-label="Choose emoji">☺</button>
+          <emoji-picker id="emojiPicker" class="hidden"></emoji-picker>
           <input id="messageInput" maxlength="2000" placeholder="Write a message…" autocomplete="off">
           <button class="primary send-button" type="submit">Send <span>↗</span></button>
         </form>
       </div>
     </section>
   </main>
+
+  <div id="profileModal" class="modal-backdrop hidden">
+    <section class="modal-card">
+      <div class="modal-heading"><div><p class="eyebrow">YOUR ACCOUNT</p><h2>Profile settings</h2></div><button id="profileClose" class="icon-button" type="button" aria-label="Close">×</button></div>
+      <form id="profileForm">
+        <label>Display name<input id="displayNameInput" maxlength="40" placeholder="Your name (optional)"></label>
+        <label>Username<input id="profileUsername" disabled></label>
+        <p class="fine-print">Your username stays unique and is used to sign in. Your display name is what people see in chats.</p>
+        <button class="primary full" type="submit">Save profile</button>
+      </form>
+      <button id="logoutBtn" class="logout-button" type="button">Sign out</button>
+    </section>
+  </div>
   <div id="toast" class="toast"></div>
   <script src="/socket.io/socket.io.js"></script>
   <script src="/app.js"></script>

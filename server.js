@@ -33,9 +33,11 @@ async function initDb() {
     CREATE TABLE IF NOT EXISTS users (
       id SERIAL PRIMARY KEY,
       username TEXT NOT NULL UNIQUE,
+      display_name TEXT,
       password_hash TEXT NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name TEXT;
     CREATE TABLE IF NOT EXISTS sessions (
       token TEXT PRIMARY KEY,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -65,7 +67,7 @@ async function initDb() {
 
 async function findUserByToken(token) {
   const result = await pool.query(`
-    SELECT users.id, users.username
+    SELECT users.id, users.username, users.display_name AS "displayName"
     FROM sessions JOIN users ON users.id = sessions.user_id
     WHERE sessions.token = $1
   `, [token]);
@@ -119,7 +121,7 @@ app.post("/api/register", async (req, res, next) => {
   if (typeof password !== "string" || password.length < 8 || password.length > 72) return res.status(400).json({ error: "Password must be between 8 and 72 characters." });
   try {
     const hash = await bcrypt.hash(password, 12);
-    const result = await pool.query("INSERT INTO users (username, password_hash) VALUES ($1, $2) RETURNING id, username", [username, hash]);
+    const result = await pool.query('INSERT INTO users (username, password_hash) VALUES ($1, $2) RETURNING id, username, display_name AS "displayName"', [username, hash]);
     const user = result.rows[0];
     const token = crypto.randomBytes(32).toString("hex");
     await pool.query("INSERT INTO sessions (token, user_id) VALUES ($1, $2)", [token, user.id]);
@@ -139,7 +141,7 @@ app.post("/api/login", async (req, res, next) => {
     if (!user || typeof password !== "string" || !(await bcrypt.compare(password, user.password_hash))) return res.status(401).json({ error: "Username or password is incorrect." });
     const token = crypto.randomBytes(32).toString("hex");
     await pool.query("INSERT INTO sessions (token, user_id) VALUES ($1, $2)", [token, user.id]);
-    res.json({ token, user: { id: user.id, username: user.username } });
+    res.json({ token, user: { id: user.id, username: user.username, displayName: user.display_name || "" } });
   } catch (error) { next(error); }
 });
 
@@ -149,11 +151,24 @@ app.post("/api/logout", currentUser, async (req, res, next) => {
 });
 app.get("/api/me", currentUser, (req, res) => res.json({ user: req.user }));
 
+app.patch("/api/me", currentUser, async (req, res, next) => {
+  const displayName = typeof req.body.displayName === "string" ? req.body.displayName.trim() : "";
+  if (displayName.length > 40) return res.status(400).json({ error: "Display name must be 40 characters or fewer." });
+  try {
+    const result = await pool.query(
+      'UPDATE users SET display_name = $1 WHERE id = $2 RETURNING id, username, display_name AS "displayName"',
+      [displayName || null, req.user.id]
+    );
+    req.user = result.rows[0];
+    res.json({ user: req.user });
+  } catch (error) { next(error); }
+});
+
 app.get("/api/users", currentUser, async (req, res, next) => {
   try {
     const query = cleanUsername(req.query.q || "");
     if (query.length < 2) return res.json({ users: [] });
-    const found = await pool.query("SELECT id, username FROM users WHERE username ILIKE $1 AND id <> $2 ORDER BY username LIMIT 20", [`%${query}%`, req.user.id]);
+    const found = await pool.query('SELECT id, username, display_name AS "displayName" FROM users WHERE username ILIKE $1 AND id <> $2 ORDER BY username LIMIT 20', [`%${query}%`, req.user.id]);
     const users = await Promise.all(found.rows.map(async user => {
       const [outgoing, incoming, connected] = await Promise.all([
         pool.query("SELECT status FROM requests WHERE from_user = $1 AND to_user = $2", [req.user.id, user.id]),
@@ -169,7 +184,7 @@ app.get("/api/users", currentUser, async (req, res, next) => {
 app.get("/api/requests", currentUser, async (req, res, next) => {
   try {
     const result = await pool.query(`
-      SELECT requests.id, users.id AS "userId", users.username
+      SELECT requests.id, users.id AS "userId", users.username, users.display_name AS "displayName"
       FROM requests JOIN users ON users.id = requests.from_user
       WHERE requests.to_user = $1 AND requests.status = 'pending'
       ORDER BY requests.created_at DESC
@@ -205,7 +220,7 @@ app.post("/api/requests/:requestId/accept", currentUser, async (req, res, next) 
 app.get("/api/chats", currentUser, async (req, res, next) => {
   try {
     const result = await pool.query(`
-      SELECT u.id, u.username,
+      SELECT u.id, u.username, u.display_name AS "displayName",
         (SELECT body FROM messages m WHERE (m.sender_id = u.id AND m.receiver_id = $1) OR (m.sender_id = $1 AND m.receiver_id = u.id) ORDER BY m.id DESC LIMIT 1) AS "lastMessage",
         (SELECT sent_at FROM messages m WHERE (m.sender_id = u.id AND m.receiver_id = $1) OR (m.sender_id = $1 AND m.receiver_id = u.id) ORDER BY m.id DESC LIMIT 1) AS "lastMessageAt"
       FROM users u
@@ -263,7 +278,7 @@ io.on("connection", socket => {
     try {
       const receiverId = Number(payload?.receiverId);
       if (Number.isInteger(receiverId) && await areConnected(user.id, receiverId)) {
-        io.to(`user:${receiverId}`).emit("typing", { userId: user.id, username: user.username, typing: Boolean(payload.typing) });
+        io.to(`user:${receiverId}`).emit("typing", { userId: user.id, username: user.display_name || user.username, typing: Boolean(payload.typing) });
       }
     } catch (error) { console.error("Typing event failed:", error); }
   });
