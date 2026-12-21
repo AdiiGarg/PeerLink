@@ -1,0 +1,17 @@
+{
+  "name": "peerlink-chat",
+  "version": "1.1.0",
+  "description": "A real-time one-to-one messaging app built with Express, Socket.IO and Supabase PostgreSQL.",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.2",
+    "pg": "^8.13.1",
+    "socket.io": "^4.8.1"
+  }
+}

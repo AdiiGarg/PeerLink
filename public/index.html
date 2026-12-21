@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PeerLink — private conversations</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main id="authScreen" class="auth-wrap">
+    <section class="auth-card">
+      <div class="brand-mark">P</div>
+      <p class="eyebrow">REAL-TIME MESSAGING</p>
+      <h1>Talk directly.</h1>
+      <p class="muted">Find people by username and start a private conversation.</p>
+      <div class="tabs">
+        <button class="tab active" data-mode="login">Sign in</button>
+        <button class="tab" data-mode="register">Create account</button>
+      </div>
+      <form id="authForm">
+        <label>Username<input id="authUsername" autocomplete="username" placeholder="e.g. adi_07" required minlength="3" maxlength="20"></label>
+        <label>Password<input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 8 characters" required minlength="8"></label>
+        <button class="primary full" type="submit" id="authSubmit">Sign in</button>
+      </form>
+      <p id="authError" class="error"></p>
+      <p class="fine-print">Usernames use letters, numbers and underscores.</p>
+    </section>
+  </main>
+
+  <main id="appScreen" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="side-top">
+        <div class="brand-line"><span class="brand-mark small">P</span><strong>PeerLink</strong></div>
+        <div class="profile"><div class="avatar" id="myAvatar">?</div><div><strong id="myName">you</strong><small>Signed in</small></div><button id="logoutBtn" class="icon-button" title="Sign out">↗</button></div>
+      </div>
+      <div class="side-content">
+        <div class="section-heading"><span>Find people</span><span class="hint">USERNAME</span></div>
+        <input id="searchInput" class="search" placeholder="Search usernames…" autocomplete="off">
+        <div id="searchResults" class="people-list"></div>
+        <div class="section-heading request-heading"><span>Requests</span><span id="requestCount" class="count">0</span></div>
+        <div id="requestList" class="people-list"></div>
+        <div class="section-heading chats-heading">Your conversations</div>
+        <div id="chatList" class="people-list"></div>
+      </div>
+      <div class="sidebar-foot">A small project about real-time systems.</div>
+    </aside>
+
+    <section class="conversation">
+      <div id="emptyState" class="empty-state">
+        <div class="empty-icon">↗</div>
+        <h2>Your next conversation starts here.</h2>
+        <p>Search for a username, send a request and start chatting once it is accepted.</p>
+      </div>
+      <div id="chatView" class="chat-view hidden">
+        <header class="chat-header">
+          <div class="avatar" id="chatAvatar">?</div>
+          <div class="chat-person"><strong id="chatName">username</strong><small id="chatPresence">Offline</small></div>
+        </header>
+        <div id="messages" class="messages"></div>
+        <div id="typingLine" class="typing-line"></div>
+        <form id="messageForm" class="composer">
+          <input id="messageInput" maxlength="2000" placeholder="Write a message…" autocomplete="off">
+          <button class="primary send-button" type="submit">Send <span>↗</span></button>
+        </form>
+      </div>
+    </section>
+  </main>
+  <div id="toast" class="toast"></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
