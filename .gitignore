@@ -1,0 +1,4 @@
+node_modules/
+peerlink.db
+.env
+.DS_Store
